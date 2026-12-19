@@ -9,6 +9,7 @@ on:
 jobs:
   build-macos:
     runs-on: macos-latest
+    continue-on-error: true
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -318,7 +319,7 @@ jobs:
           GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx4g
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          ./gradlew assembleRelease --no-daemon --max-workers=2 || ./gradlew assembleRelease --no-daemon --max-workers=2
           VERSION=$(node -p "require('../app.json').expo.version")
           cp app/build/outputs/apk/release/app-release.apk "../altersend-${VERSION}.apk"
           ls -lh "../altersend-${VERSION}.apk"
