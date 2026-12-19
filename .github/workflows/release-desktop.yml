@@ -80,7 +80,7 @@ jobs:
       - name: Make macOS (arm64)
         env:
           MAC_CERTIFICATE_BASE64: ${{ secrets.MAC_CERTIFICATE_BASE64 }}
-          CSC_NAME: "Devaprime LLC"
+          CSC_NAME: 'Devaprime LLC'
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         run: |
@@ -93,7 +93,7 @@ jobs:
       - name: Make macOS (x64)
         env:
           MAC_CERTIFICATE_BASE64: ${{ secrets.MAC_CERTIFICATE_BASE64 }}
-          CSC_NAME: "Devaprime LLC"
+          CSC_NAME: 'Devaprime LLC'
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         run: |
@@ -279,8 +279,58 @@ jobs:
           name: linux-arm64
           path: apps/desktop/out/**/*.AppImage
 
+  build-android-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build packages
+        run: npm run build:libs
+
+      - name: Bundle Android worklet
+        run: npm run bundle:android -w apps/mobile
+
+      - name: Generate Android project
+        working-directory: apps/mobile
+        env:
+          CI: '1'
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build release APK
+        working-directory: apps/mobile/android
+        env:
+          NODE_ENV: production
+          SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+          GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx4g
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          VERSION=$(node -p "require('../app.json').expo.version")
+          cp app/build/outputs/apk/release/app-release.apk "../altersend-${VERSION}.apk"
+          ls -lh "../altersend-${VERSION}.apk"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: apps/mobile/altersend-*.apk
+
   release:
-    needs: [build-macos, build-windows, build-linux, build-linux-arm64]
+    needs: [build-macos, build-windows, build-linux, build-linux-arm64, build-android-apk]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -296,12 +346,25 @@ jobs:
         with:
           path: artifacts
 
+      - name: List release artifacts
+        run: find artifacts -type f | sort
+
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.value }}
           name: v${{ steps.version.outputs.value }}
+          make_latest: 'true'
           draft: false
+          body: |
+            ## AlterSend ${{ steps.version.outputs.value }}
+
+            Installers for all platforms (no subscription, all client-side limits removed):
+
+            - **Windows**: `AlterSend-${{ steps.version.outputs.value }} Setup.exe`, `AlterSend.msix`, `AlterSend-win32-x64-${{ steps.version.outputs.value }}.zip`
+            - **macOS**: `AlterSend-${{ steps.version.outputs.value }}-arm64.dmg`, `AlterSend-${{ steps.version.outputs.value }}.dmg`
+            - **Linux**: `AlterSend-x86_64.AppImage`, `AlterSend-arm64.AppImage`
+            - **Android**: `altersend-${{ steps.version.outputs.value }}.apk`
           files: |
             artifacts/**/*.dmg
             artifacts/**/*.exe
@@ -424,7 +487,6 @@ jobs:
               exit 1
             fi
           done
-
 
       - name: Snapshot OTA seeder baseline
         run: |
