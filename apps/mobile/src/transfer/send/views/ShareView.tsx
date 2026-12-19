@@ -4,24 +4,13 @@ import * as Clipboard from 'expo-clipboard'
 import {
   buildShareInvite,
   buildWebReceiveUrl,
-  exceedsWebLinkLimit,
-  useSubscriptionStore,
   formatFileSize,
   formatItemsCount,
   useShareViewModel,
-  WEB_LINK_MAX_LABEL,
   type ConnectedDeviceRow,
   type DeviceRenameTarget
 } from '@altersend/domain'
-import {
-  Button,
-  Input,
-  LinkCard,
-  LinkRow,
-  ProTag,
-  WaitingRadar,
-  useTheme
-} from '@altersend/components'
+import { Button, Input, LinkCard, LinkRow, WaitingRadar, useTheme } from '@altersend/components'
 import {
   CheckIcon,
   ChevronsUpDownIcon,
@@ -33,7 +22,6 @@ import {
   ShareIcon
 } from '@altersend/components/icons'
 import { useTranslation } from '@altersend/locales'
-import { useRouter } from 'expo-router'
 import { useToast } from '@/src/components/Toast'
 import { mediumTap, successTap } from '@/src/haptics'
 import { ConfirmDialog, DeviceActionsSheet, DeviceRenameSheet } from '@/src/components'
@@ -42,17 +30,15 @@ import { useDeviceRemove } from '@/src/pairing/useDeviceRemove'
 import { QRSection } from './QRSection'
 import { ShareQrSheet } from './ShareQrSheet'
 import { ShareFilesSheet } from './ShareFilesSheet'
-import { LinkLimitSheet } from './LinkLimitSheet'
 import { Text } from '@/src/components/ThemedText'
 
 const TILE_GAP = 12
 
 export function ShareView() {
-  const { t } = useTranslation(['send', 'common', 'settings'])
+  const { t } = useTranslation(['send', 'common'])
   const { theme } = useTheme()
   const c = theme.colors
   const toast = useToast()
-  const router = useRouter()
   const vm = useShareViewModel(t, {
     onPeerJoined: (peer) =>
       toast.show({
@@ -76,7 +62,6 @@ export function ShareView() {
   })
   const [isFilesSheetOpen, setIsFilesSheetOpen] = useState(false)
   const [isQrOpen, setIsQrOpen] = useState(false)
-  const [isLinkLimitOpen, setIsLinkLimitOpen] = useState(false)
   const [contentWidth, setContentWidth] = useState(0)
   const [actionsTarget, setActionsTarget] = useState<DeviceRenameTarget | null>(null)
   const { openRename, renameSheet } = useDeviceRename(vm.rename)
@@ -92,15 +77,6 @@ export function ShareView() {
       console.error(error)
     }
   }
-
-  const pro = useSubscriptionStore((state) => state.active)
-  const webLinkTooLarge = exceedsWebLinkLimit(vm.totalSize, pro)
-  const getPro = () => router.push('/account')
-  const linkTag = webLinkTooLarge ? (
-    <View pointerEvents='none' style={styles.linkTag}>
-      <ProTag label={t('send:peer.pro')} corner />
-    </View>
-  ) : null
 
   const renderConnectedTrailing = (row: ConnectedDeviceRow) => {
     if (row.action === 'pair') {
@@ -125,10 +101,6 @@ export function ShareView() {
 
   const shareLink = async () => {
     if (!vm.topic) return
-    if (webLinkTooLarge) {
-      setIsLinkLimitOpen(true)
-      return
-    }
 
     try {
       const link = buildWebReceiveUrl(vm.topic, process.env.EXPO_PUBLIC_WEB_URL)
@@ -142,8 +114,7 @@ export function ShareView() {
         })
       })
       toast.show({
-        title: t('send:connection.copiedToast'),
-        hint: pro ? undefined : t('send:connection.linkHint', { limit: WEB_LINK_MAX_LABEL })
+        title: t('send:connection.copiedToast')
       })
     } catch (error) {
       console.error(error)
@@ -204,7 +175,6 @@ export function ShareView() {
               >
                 {t('send:connection.shareLink')}
               </Button>
-              {linkTag}
             </View>
             <View style={[styles.tile, { width: tileWidth }]}>
               <Button
@@ -257,7 +227,6 @@ export function ShareView() {
                   icon={<LinkIcon size={18} />}
                   onClick={() => void shareLink()}
                 />
-                {linkTag}
               </View>
             </View>
           </View>
@@ -314,9 +283,6 @@ export function ShareView() {
                           }
                           iconBackground={Icon ? c.colorSurfacePrimary : c.colorInfoSubtle}
                           label={row.name}
-                          labelAccessory={
-                            row.peerPro ? <ProTag label={t('send:peer.pro')} /> : undefined
-                          }
                           subtitle={row.subtitle}
                           subtitleTone={row.subtitleTone}
                           status={row.status}
@@ -365,13 +331,6 @@ export function ShareView() {
           </>
         )}
       </ScrollView>
-
-      <LinkLimitSheet
-        open={isLinkLimitOpen}
-        totalSize={vm.totalSize}
-        onClose={() => setIsLinkLimitOpen(false)}
-        onGetPro={getPro}
-      />
 
       <ShareQrSheet open={isQrOpen} topic={vm.topic} onClose={() => setIsQrOpen(false)} />
 
@@ -439,6 +398,5 @@ const styles = StyleSheet.create({
   keyInput: { flex: 1, minWidth: 0 },
   keyAction: { width: 48, height: 48, flexDirection: 'row' },
   qrPanelSection: { paddingTop: 0 },
-  initials: { fontSize: 14, fontWeight: '700', letterSpacing: 0.5 },
-  linkTag: { position: 'absolute', top: -8, right: 4 }
+  initials: { fontSize: 14, fontWeight: '700', letterSpacing: 0.5 }
 })

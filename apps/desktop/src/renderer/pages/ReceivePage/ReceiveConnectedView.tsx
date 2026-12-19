@@ -3,18 +3,13 @@ import { DownloadIcon, PlayIcon } from '@altersend/components/icons'
 import { useTranslation } from '@altersend/locales'
 import { bridgeApi } from '../../api/bridgeApi'
 import { useToast } from '../../components/Toast'
-import { openSettingsPanel } from '../../components/Settings/settingsControl'
 import { isAskEveryTime } from '../../lifecycle/downloadLocationStorage'
 import { ReceiveFileList } from './ReceiveFileList'
-import { RelayLimitNote } from './RelayLimitNote'
 import {
   clearSession,
   getPrimaryDownloadLabel,
-  relayPrimaryAction,
   useReceiveActions,
   useReceiveDownloads,
-  useReceiveRelayAllowance,
-  useRelayUnlocked,
   type ReceiveFileOffer
 } from '@altersend/domain'
 
@@ -24,15 +19,10 @@ function toSafeFileName(name: string): string {
 }
 
 export function ReceiveConnectedView() {
-  const { t } = useTranslation(['receive', 'common', 'errors', 'settings'])
+  const { t } = useTranslation(['receive', 'common', 'errors'])
   const toast = useToast()
   const downloads = useReceiveDownloads()
   const actions = useReceiveActions(downloads)
-  const allowance = useReceiveRelayAllowance(downloads)
-
-  useRelayUnlocked(allowance.limited, () =>
-    toast.show({ title: t('receive:relayLimit.unlocked'), durationMs: 3000 })
-  )
 
   const downloadWithDialog = async (offers: ReceiveFileOffer[]) => {
     const isSingleLooseFile =
@@ -75,45 +65,33 @@ export function ReceiveConnectedView() {
     }
   }
 
-  const getPro = () => openSettingsPanel('account')
-
   const renderPrimary = () => {
-    const action = allowance.primaryAction
+    const action = downloads.primaryAction
     if (!action) return null
 
-    const relayAction = relayPrimaryAction(t, action, allowance)
     return (
       <Button
-        disabled={action === 'downloading' || relayAction?.disabled}
+        disabled={action === 'downloading'}
         icon={action === 'resume-all' ? <PlayIcon size={14} /> : <DownloadIcon size={14} />}
         loading={action === 'downloading'}
         onClick={() =>
-          (action === 'resume-all'
-            ? actions.resumeAll()
-            : download(allowance.freePendingOffers)
-          ).catch(console.error)
+          (action === 'resume-all' ? actions.resumeAll() : download(downloads.pendingOffers)).catch(
+            console.error
+          )
         }
         size='sm'
         variant={action === 'downloading' ? 'secondary' : 'primary'}
       >
-        {relayAction?.label ??
-          getPrimaryDownloadLabel(t, action, {
-            percent: downloads.totals.percent,
-            totalBytes: downloads.totals.totalBytes
-          })}
+        {getPrimaryDownloadLabel(t, action, {
+          percent: downloads.totals.percent,
+          totalBytes: downloads.totals.totalBytes
+        })}
       </Button>
     )
   }
 
   return (
     <ReceiveFileList
-      rows={allowance.rows}
-      lockedKeys={allowance.lockedKeys}
-      rowsFooter={
-        allowance.limited ? (
-          <RelayLimitNote canReconnect={allowance.canReconnect} onGetPro={getPro} />
-        ) : undefined
-      }
       footer={
         <>
           <Button onClick={clearSession} size='sm' variant='secondary'>

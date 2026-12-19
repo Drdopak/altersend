@@ -22,7 +22,6 @@ export interface ReceiveViewModel {
   texts: TextOffer[]
   error: string
   isAwaitingCode: boolean
-  tooLarge: boolean
   inApp: boolean
   forceZip: boolean
   setForceZip: (value: boolean) => void
@@ -43,7 +42,6 @@ export function useReceiveViewModel(): ReceiveViewModel {
   const [files, setFiles] = useState<TransferFile[]>([])
   const [texts, setTexts] = useState<TextOffer[]>([])
   const [error, setError] = useState('')
-  const [maxTransferBytes, setMaxTransferBytes] = useState<number | null>(null)
   const [forceZip, setForceZip] = useState(true)
 
   const connectionRef = useRef<Connection | null>(null)
@@ -106,10 +104,7 @@ export function useReceiveViewModel(): ReceiveViewModel {
     connect(
       trimmed,
       {
-        onClosed: handlePeerClosed,
-        onLimit: (bytes) => {
-          if (!controller.signal.aborted) setMaxTransferBytes(bytes)
-        }
+        onClosed: handlePeerClosed
       },
       controller.signal
     )
@@ -119,7 +114,6 @@ export function useReceiveViewModel(): ReceiveViewModel {
           return
         }
         connectionRef.current = connection
-        setMaxTransferBytes(connection.maxTransferBytes ?? null)
         putFiles(
           connection.offers.map((offer) => {
             const saved = alreadySaved.get(offer.id)
@@ -209,9 +203,6 @@ export function useReceiveViewModel(): ReceiveViewModel {
   const download = (offerIds: string[]) => {
     const connection = connectionRef.current
     if (!connection) return
-    const total = connection.offers.reduce((sum, o) => sum + (o.size || 0), 0)
-    const limit = connection.maxTransferBytes
-    if (limit != null && total > limit) return
 
     for (const offer of connection.offers) {
       if (!offerIds.includes(offer.id)) continue
@@ -265,9 +256,6 @@ export function useReceiveViewModel(): ReceiveViewModel {
   const isAwaitingCode =
     phase !== 'connecting' && phase !== 'disconnected' && files.length === 0 && texts.length === 0
 
-  const offeredBytes = files.reduce((sum, f) => sum + (f.offer.size || 0), 0)
-  const tooLarge = files.length > 0 && maxTransferBytes != null && offeredBytes > maxTransferBytes
-
   return {
     code,
     phase,
@@ -275,7 +263,6 @@ export function useReceiveViewModel(): ReceiveViewModel {
     texts,
     error,
     isAwaitingCode,
-    tooLarge,
     inApp: isInAppBrowser(),
     forceZip,
     setForceZip,

@@ -17,9 +17,6 @@ import {
 } from '../transfer/commands'
 import { useTransferStore } from '../transfer/store'
 import type { TransferConnectionType } from '../transfer/types'
-import { useSubscriptionStore } from '../account/runtime/store'
-import { isRelayLimited } from '../relay/relayLimit'
-import { NATIVE_RELAY_MAX_LABEL } from '../constants/transfer'
 import { applyPairState, getActivePeerProgress, getPeerListEntries } from './peerListUi'
 import type { PairState, PeerListEntry, PeerListEntryWithPair } from './peerListUi'
 import type { Translate } from '../i18n'
@@ -31,13 +28,10 @@ const PEER_JOIN_TOAST_DELAY_MS = 600
 
 export type SubtitleTone = 'muted' | 'success' | 'danger' | 'info' | 'warning'
 
-type ConnectionBadge = TransferConnectionType | 'relay-limited'
-
-const CONNECTION_SUBTITLE: Record<ConnectionBadge, { key: string; tone: SubtitleTone }> = {
+const CONNECTION_SUBTITLE: Record<TransferConnectionType, { key: string; tone: SubtitleTone }> = {
   direct: { key: 'send:peer.direct', tone: 'success' },
   relay: { key: 'send:peer.relay', tone: 'warning' },
-  'own-relay': { key: 'common:status.connectedViaOwnRelay', tone: 'success' },
-  'relay-limited': { key: 'send:peer.relayLimited', tone: 'warning' }
+  'own-relay': { key: 'common:status.connectedViaOwnRelay', tone: 'success' }
 }
 
 interface DeviceRowStatus {
@@ -64,7 +58,6 @@ export interface ConnectedDeviceRow {
   status?: DeviceRowStatus
   action: 'pair' | 'pair-requested' | 'pair-done' | 'none'
   connection: TransferConnectionType | null
-  peerPro: boolean
 }
 
 export interface OfflineDeviceRow {
@@ -149,7 +142,7 @@ function connectedDeviceSubtitle(
   fileCount: number,
   t: Translate,
   isOutdated: boolean,
-  badge: ConnectionBadge | null
+  badge: TransferConnectionType | null
 ): { subtitle: string; subtitleTone: SubtitleTone } {
   if (isOutdated) {
     return { subtitle: t('send:status.updateRequired'), subtitleTone: 'danger' }
@@ -162,7 +155,7 @@ function connectedDeviceSubtitle(
   }
   if (entry.status === 'online' && badge) {
     const { key, tone } = CONNECTION_SUBTITLE[badge]
-    return { subtitle: `● ${t(key, { limit: NATIVE_RELAY_MAX_LABEL })}`, subtitleTone: tone }
+    return { subtitle: `● ${t(key)}`, subtitleTone: tone }
   }
   if (entry.status === 'online') {
     return { subtitle: `● ${t('common:status.connected')}`, subtitleTone: 'info' }
@@ -237,8 +230,6 @@ export function useShareViewModel(
   const webPeers = useTransferStore((s) => s.webPeers)
   const outdatedPeers = useTransferStore((s) => s.outdatedPeers)
   const connectionTypes = useTransferStore((s) => s.connectionTypes)
-  const proPeers = useTransferStore((s) => s.proPeers)
-  const selfPro = useSubscriptionStore((s) => s.active)
   const transferId = useTransferStore((s) => s.transferId)
   const pairStatus = useTransferStore((s) => s.remember.pairStatus)
   const peerDisplayNames = useTransferStore((s) => s.remember.peerDisplayNames)
@@ -312,14 +303,12 @@ export function useShareViewModel(
     const isOutdated = Boolean(outdatedPeers[entry.peerKey])
     const isWeb = Boolean(webPeers[entry.peerKey])
     const connection = isWeb || !entry.isConnected ? null : (connectionTypes[entry.peerKey] ?? null)
-    const peerPro = Boolean(proPeers[entry.peerKey])
-    const relayLimited = isRelayLimited(connection, sendBytes, selfPro || peerPro)
     const { subtitle, subtitleTone } = connectedDeviceSubtitle(
       entry,
       fileOffers.length,
       t,
       isOutdated,
-      relayLimited ? 'relay-limited' : connection
+      connection
     )
     const rememberedForPeer = rememberedPeers.find(
       (r: RememberedPeer) =>
@@ -339,8 +328,7 @@ export function useShareViewModel(
       progressPercent: entry.status === 'downloading' ? entry.progressPercent : undefined,
       status: connectedDeviceStatus(entry, peerRates[entry.peerKey], t),
       action: connectedAction(entry, isWeb, isOutdated),
-      connection,
-      peerPro
+      connection
     }
   })
 

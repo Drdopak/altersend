@@ -91,15 +91,14 @@ describe('getConnectFailureStatus', () => {
 
 describe('getConnectFailureFix', () => {
   it('points relay-off failures at the relay settings', () => {
-    expect(getConnectFailureFix(TRANSFER_ERROR_CODES.relayOff, false)).toBe('relaySettings')
+    expect(getConnectFailureFix(TRANSFER_ERROR_CODES.relayOff)).toBe('relaySettings')
   })
 
-  it('offers Pro only to free users when the relay is busy', () => {
-    expect(getConnectFailureFix(TRANSFER_ERROR_CODES.relayBusy, false)).toBe('upgrade')
-    expect(getConnectFailureFix(TRANSFER_ERROR_CODES.relayBusy, true)).toBeNull()
+  it('has no extra fix when the relay is busy', () => {
+    expect(getConnectFailureFix(TRANSFER_ERROR_CODES.relayBusy)).toBeNull()
   })
 
   it('has no extra fix when the sender was not found', () => {
-    expect(getConnectFailureFix(TRANSFER_ERROR_CODES.peerUnreachable, false)).toBeNull()
+    expect(getConnectFailureFix(TRANSFER_ERROR_CODES.peerUnreachable)).toBeNull()
   })
 })

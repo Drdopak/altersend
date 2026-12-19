@@ -1,6 +1,6 @@
 import { Button, SegmentedProgress } from '@altersend/components'
 
-export interface FooterAction {
+interface FooterAction {
   label: string
   onClick: () => void
   loading?: boolean

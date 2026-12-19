@@ -14,16 +14,7 @@ import { takeQueuedExternalFiles } from './externalFiles.js'
 import { expandPaths } from './fileScan.js'
 import { assertAllowedPath, recordPickedPath } from './pathAccess.js'
 import { openShareSettings, readShareExtensionState } from './shareExtension.js'
-import {
-  clearAccountCode,
-  getDownloadFolder,
-  readAccountCode,
-  readAccountToken,
-  setDownloadFolder,
-  writeAccountCode,
-  writeAccountToken,
-  writeFileViaTemp
-} from './store/index.js'
+import { getDownloadFolder, setDownloadFolder } from './store/index.js'
 import { setThemeSource, type ThemeSource } from './theme.js'
 import type { DesktopRuntime } from './runtime.js'
 import { setReportingEnabled } from './sentry.js'
@@ -149,48 +140,6 @@ export function registerIpcHandlers(runtime: DesktopRuntime, systemTray: SystemT
       throw new Error('app:setSystemTrayLabels expects open, quit and tooltip strings')
     }
     systemTray.setLabels(labels)
-  })
-
-  ipcMain.handle('account:getCode', () => readAccountCode())
-
-  ipcMain.handle('account:setCode', (_evt, code: string) => {
-    if (typeof code !== 'string' || !/^\d{16}$/.test(code)) {
-      throw new Error('account:setCode expects a normalised 16-digit code')
-    }
-    return writeAccountCode(code)
-  })
-
-  ipcMain.handle('account:clearCode', () => clearAccountCode())
-
-  ipcMain.handle('account:getToken', () => readAccountToken())
-
-  ipcMain.handle('account:setToken', (_evt, token: unknown) => {
-    if (token !== null && typeof token !== 'string') {
-      throw new Error('account:setToken expects a string or null')
-    }
-    return writeAccountToken(token)
-  })
-
-  ipcMain.handle('account:saveCode', async (evt, contents: string, defaultName: string) => {
-    if (!isPathSafe(defaultName) || path.basename(defaultName) !== defaultName) {
-      throw new Error('Refused: defaultName must be a bare file name')
-    }
-
-    const parentWindow = BrowserWindow.fromWebContents(evt.sender) ?? undefined
-    const startDir = await getDownloadFolder()
-    const dialogOptions = {
-      title: 'Save your Pro code',
-      defaultPath: startDir ? path.join(startDir, defaultName) : defaultName
-    }
-
-    const result = parentWindow
-      ? await dialog.showSaveDialog(parentWindow, dialogOptions)
-      : await dialog.showSaveDialog(dialogOptions)
-
-    if (result.canceled || !result.filePath) return null
-
-    await writeFileViaTemp(result.filePath, contents)
-    return result.filePath
   })
 
   ipcMain.handle('app:chooseDownloadFolder', async (evt) => {

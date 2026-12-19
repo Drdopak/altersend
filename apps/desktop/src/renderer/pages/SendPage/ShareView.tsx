@@ -2,8 +2,6 @@ import { useState } from 'react'
 import {
   buildJoinUrl,
   buildWebReceiveUrl,
-  exceedsWebLinkLimit,
-  useSubscriptionStore,
   formatFileSize,
   formatItemsCount,
   formatTextSnippetPreview,
@@ -12,7 +10,7 @@ import {
   useShareViewModel,
   type ConnectedDeviceRow
 } from '@altersend/domain'
-import { Button, LinkCard, LinkRow, ProTag, WaitingRadar, useTheme } from '@altersend/components'
+import { Button, LinkCard, LinkRow, WaitingRadar, useTheme } from '@altersend/components'
 import {
   ChevronsUpDownIcon,
   deviceIcon,
@@ -27,7 +25,7 @@ import { CopyLinkButton } from './CopyLinkButton'
 import { TopicCopyButton } from './TopicCopyButton'
 
 export function ShareView() {
-  const { t } = useTranslation(['send', 'common', 'settings'])
+  const { t } = useTranslation(['send', 'common'])
   const { theme } = useTheme()
   const c = theme.colors
   const toast = useToast()
@@ -54,8 +52,6 @@ export function ShareView() {
   const [isQrOpen, setIsQrOpen] = useState(false)
   const { copiedId, flashCopied } = useCopiedFlag()
   const hasConnectedDevices = vm.connectedCount > 0
-  const pro = useSubscriptionStore((state) => state.active)
-  const webLinkTooLarge = exceedsWebLinkLimit(vm.totalSize, pro)
   const fileRows = groupSelectedFiles(vm.files)
   const singleFolder = fileRows.length === 1 && fileRows[0].kind === 'folder' ? fileRows[0] : null
 
@@ -170,8 +166,6 @@ export function ShareView() {
             <CopyLinkButton
               topic={vm.topic}
               copied={copiedId === 'link'}
-              locked={webLinkTooLarge}
-              totalSize={vm.totalSize}
               onCopy={() => void copyLink()}
             />
             <div className='flex h-12 w-12 shrink-0'>
@@ -239,8 +233,6 @@ export function ShareView() {
                   <CopyLinkButton
                     topic={vm.topic}
                     copied={copiedId === 'link'}
-                    locked={webLinkTooLarge}
-                    totalSize={vm.totalSize}
                     onCopy={() => void copyLink()}
                   />
                 </div>
@@ -288,9 +280,6 @@ export function ShareView() {
                       }
                       iconBackground={Icon ? c.colorSurfacePrimary : c.colorInfoSubtle}
                       label={row.name}
-                      labelAccessory={
-                        row.peerPro ? <ProTag label={t('send:peer.pro')} /> : undefined
-                      }
                       subtitle={row.subtitle}
                       subtitleTone={row.subtitleTone}
                       status={row.status}

@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Button, SegmentedProgress, ThemeType, useTheme } from '@altersend/components'
-import { useSubscriptionStore } from '@altersend/domain'
 import { useTranslation } from '@altersend/locales'
 import { useRouter } from 'expo-router'
 import {
@@ -16,8 +15,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { IconButton } from '@/src/components/IconButton'
 import { SlideView } from '@/src/onboarding/SlideView'
 import { onboardingSteps, type OnboardingStep } from '@/src/onboarding/steps'
-import { useAccountModel } from '@/src/account'
-import { ONBOARDING_ENTRY_PARAMS } from '@/src/account/onboardingEntry'
 import { markOnboardingCompleted } from '@/src/onboarding/onboardingStorage'
 import { requestNotificationPermission } from '@/src/lifecycle/notificationPermission'
 import logoOnLight from '../../../assets/altersend-logo-dark.png'
@@ -33,12 +30,6 @@ export default function OnboardingScreen() {
   const { width } = useWindowDimensions()
   const [progress, setProgress] = useState(0)
   const listRef = useRef<FlatList<OnboardingStep>>(null)
-  const isPro = useSubscriptionStore((state) => state.active)
-  const { prepareStore } = useAccountModel()
-
-  useEffect(() => {
-    if (!isPro) prepareStore()
-  }, [isPro, prepareStore])
 
   const index = Math.round(progress)
   const isWelcome = index === 0
@@ -48,12 +39,6 @@ export default function OnboardingScreen() {
   const finish = () => {
     markOnboardingCompleted()
     router.replace('/send')
-    if (!isPro) {
-      requestAnimationFrame(() =>
-        router.push({ pathname: '/account', params: ONBOARDING_ENTRY_PARAMS })
-      )
-      return
-    }
     requestNotificationPermission().catch((err: unknown) => {
       console.warn('onboarding: notification permission request failed', err)
     })

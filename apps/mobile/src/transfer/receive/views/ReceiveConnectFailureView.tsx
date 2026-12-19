@@ -7,7 +7,6 @@ import {
   getConnectFailureFix,
   getConnectFailureStatus,
   retryJoin,
-  useSubscriptionStore,
   useTransferStore,
   type ConnectFailureCode
 } from '@altersend/domain'
@@ -20,15 +19,14 @@ interface ReceiveConnectFailureViewProps {
   code: ConnectFailureCode
 }
 
-const FIX_ROUTE = { relaySettings: '/connection', upgrade: '/account' } as const
+const FIX_ROUTE = { relaySettings: '/connection' } as const
 
 export function ReceiveConnectFailureView({ code }: ReceiveConnectFailureViewProps) {
-  const { t } = useTranslation(['receive', 'common', 'settings'])
+  const { t } = useTranslation(['receive', 'common'])
   const router = useRouter()
-  const isPro = useSubscriptionStore((s) => s.active)
   const retryTopic = useTransferStore((s) => s.retryTopic)
   const status = getConnectFailureStatus(t, code)
-  const fix = getConnectFailureFix(code, isPro)
+  const fix = getConnectFailureFix(code)
 
   useEffect(() => {
     errorTap()

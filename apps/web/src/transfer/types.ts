@@ -9,7 +9,6 @@ type ConnectStage = 'relay' | 'finding' | 'waiting' | 'preparing'
 export interface ConnectHandlers {
   onStatus?: (stage: ConnectStage) => void
   onClosed?: () => void
-  onLimit?: (maxTransferBytes: number | null) => void
 }
 
 export interface DownloadHandlers {
@@ -21,7 +20,6 @@ export interface DownloadHandlers {
 export interface Connection {
   offers: FileOffer[]
   texts: TextOffer[]
-  maxTransferBytes?: number | null
   download: (offer: FileOffer, handlers: DownloadHandlers, toOpfs: boolean) => Promise<void>
   close: () => void
 }

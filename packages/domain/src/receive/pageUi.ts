@@ -146,19 +146,14 @@ export function getConnectFailureCode(
   return step === 'join' && isConnectFailure(errorCode) ? errorCode : null
 }
 
-export type ConnectFailureFix = 'relaySettings' | 'upgrade'
+export type ConnectFailureFix = 'relaySettings'
 
 export const CONNECT_FAILURE_FIX_LABEL: Record<ConnectFailureFix, string> = {
-  relaySettings: 'receive:actions.openRelaySettings',
-  upgrade: 'settings:account.upgradeToPro'
+  relaySettings: 'receive:actions.openRelaySettings'
 }
 
-export function getConnectFailureFix(
-  code: ConnectFailureCode,
-  isPro: boolean
-): ConnectFailureFix | null {
+export function getConnectFailureFix(code: ConnectFailureCode): ConnectFailureFix | null {
   if (code === TRANSFER_ERROR_CODES.relayOff) return 'relaySettings'
-  if (code === TRANSFER_ERROR_CODES.relayBusy && !isPro) return 'upgrade'
   return null
 }
 

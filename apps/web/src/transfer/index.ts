@@ -1,47 +1,12 @@
 import './sodium-patch'
 import b4a from 'b4a'
 import crypto from 'hypercore-crypto'
-import {
-  connectErrorCode,
-  fetchRelayLimit,
-  findPeers,
-  openRelay,
-  relayReady,
-  relayUrls
-} from './relay'
+import { connectErrorCode, findPeers, openRelay, relayReady, relayUrls } from './relay'
 import { waitForOffers } from './session'
 import type { ConnectHandlers, Connection, Peer } from './types'
 
 export { connectErrorCode } from './relay'
 export type { ConnectHandlers, Connection } from './types'
-
-const LIMIT_RECHECK_MS = [1500, 4000, 9000]
-
-function watchRelayLimit(
-  url: string,
-  cid: string,
-  connection: Connection,
-  handlers: ConnectHandlers,
-  signal?: AbortSignal
-): void {
-  const timers = LIMIT_RECHECK_MS.map((delay) =>
-    setTimeout(() => {
-      if (signal?.aborted) return
-      fetchRelayLimit(url, cid)
-        .then((bytes) => {
-          if (signal?.aborted) return
-          if (bytes === null || bytes <= (connection.maxTransferBytes ?? 0)) return
-          connection.maxTransferBytes = bytes
-          handlers.onLimit?.(bytes)
-        })
-        .catch((err) => console.warn('Relay limit re-check failed', err))
-    }, delay)
-  )
-
-  signal?.addEventListener('abort', () => {
-    for (const timer of timers) clearTimeout(timer)
-  })
-}
 
 async function connectToSender(
   peers: Peer[],
@@ -86,7 +51,6 @@ export async function connect(
 
     try {
       throwIfAborted()
-      const limit = fetchRelayLimit(url)
       await relayReady(dht)
       throwIfAborted()
 
@@ -94,13 +58,9 @@ export async function connect(
       const peers = await findPeers(dht, discovery)
       throwIfAborted()
 
-      const connection = await connectToSender(peers, (peer) =>
+      return await connectToSender(peers, (peer) =>
         waitForOffers(dht, peer, topicHex, teardown, handlers, { cid, host: url })
       )
-      connection.maxTransferBytes = await limit
-
-      watchRelayLimit(url, cid, connection, handlers, signal)
-      return connection
     } catch (err) {
       teardown()
       if (signal?.aborted) throw err

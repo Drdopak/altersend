@@ -51,10 +51,6 @@ export function isConnectFailure(code: TransferErrorCode | null): code is Connec
   return code !== null && CONNECT_FAILURE_CODE_SET.has(code)
 }
 
-export function getRelayBusyError(t: Translate, isPro: boolean): string {
-  return t(isPro ? 'errors:transfer.relayBusy' : 'errors:transfer.relayBusyFree')
-}
-
 export function getDisplayError(
   t: Translate,
   code: TransferErrorCode | null,

@@ -4,7 +4,6 @@ import {
   clearSession,
   getConnectFailureFix,
   retryJoin,
-  useSubscriptionStore,
   useTransferStore,
   type ConnectFailureCode
 } from '@altersend/domain'
@@ -16,13 +15,12 @@ interface ConnectFailureActionsProps {
   code: ConnectFailureCode
 }
 
-const FIX_SECTION = { relaySettings: 'connection', upgrade: 'account' } as const
+const FIX_SECTION = { relaySettings: 'connection' } as const
 
 export function ConnectFailureActions({ code }: ConnectFailureActionsProps) {
-  const { t } = useTranslation(['receive', 'common', 'settings'])
-  const isPro = useSubscriptionStore((s) => s.active)
+  const { t } = useTranslation(['receive', 'common'])
   const retryTopic = useTransferStore((s) => s.retryTopic)
-  const fix = getConnectFailureFix(code, isPro)
+  const fix = getConnectFailureFix(code)
 
   return (
     <TransferActionGroup>

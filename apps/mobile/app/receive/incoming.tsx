@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect } from 'react'
 import { View, StyleSheet, Pressable } from 'react-native'
 import { Paths } from 'expo-file-system'
 import { Button, useTheme } from '@altersend/components'
@@ -7,41 +7,32 @@ import { useTranslation } from '@altersend/locales'
 import { useRouter } from 'expo-router'
 import { uriToPath } from '@/src/api/mobileApi'
 import { ConfirmDialog, Layout, IllustrationLayout } from '@/src/components'
-import { useToast } from '@/src/components/Toast'
 import { lightTap, mediumTap } from '@/src/haptics'
 import { useLeaveSessionConfirm } from '@/src/hooks/useLeaveSessionConfirm'
 import {
-  ReceiveConnectingView,
   ReceiveIncomingView,
   ReceiveInterruptedView,
   ReceiveReconnectingView
 } from '@/src/transfer/receive'
-import { RelayLimitNote } from '@/src/transfer/receive/views/RelayLimitNote'
 import { useErrorToast } from '@/src/transfer/receive/utils/useErrorToast'
 import { exitToReceiveTab } from '@/src/transfer/receive/utils/exitToReceiveTab'
 import ConnectionLostSvg from '../../../../assets/connection-lost.svg'
 import {
+  clearSession,
   connectedStatusLabel,
-  getConnectFailureCode,
   getDisplayError,
   getPrimaryDownloadLabel,
   getReceivePageCopy,
   isSessionOverStep,
-  reconnectSession,
-  relayPrimaryAction,
   useReceiveActions,
   useReceiveDownloads,
-  useReceiveRelayAllowance,
-  useRelayUnlocked,
   useReceiveStep,
-  useSubscriptionStore,
   useTransferStore
 } from '@altersend/domain'
-import { clearSession } from '@altersend/domain'
 import { Text } from '@/src/components/ThemedText'
 
 export default function ReceiveIncomingScreen() {
-  const { t } = useTranslation(['receive', 'common', 'errors', 'settings'])
+  const { t } = useTranslation(['receive', 'common', 'errors'])
   const { theme } = useTheme()
   const router = useRouter()
   const incomingFileOffers = useTransferStore((s) => s.incomingFileOffers)
@@ -49,10 +40,6 @@ export default function ReceiveIncomingScreen() {
   const actions = useReceiveActions(downloads)
   const connectionType = useTransferStore((s) => s.connectionType)
   const errorCode = useTransferStore((s) => s.errorCode)
-  const isPro = useSubscriptionStore((s) => s.active)
-  const allowance = useReceiveRelayAllowance(downloads)
-  const toast = useToast()
-  const [reconnecting, setReconnecting] = useState(false)
   const displayError = getDisplayError(t, errorCode)
 
   const { totals, fileOffers } = downloads
@@ -66,27 +53,6 @@ export default function ReceiveIncomingScreen() {
       router.replace('/receive/complete')
     }
   }, [step, router])
-
-  useEffect(() => {
-    if (!reconnecting) return
-    if (step !== 'connecting' && !getConnectFailureCode(step, errorCode)) return
-    setReconnecting(false)
-    router.replace('/receive/connecting')
-  }, [reconnecting, step, errorCode, router])
-
-  useRelayUnlocked(allowance.limited, () =>
-    toast.show({ title: t('receive:relayLimit.unlocked'), durationMs: 3000 })
-  )
-
-  const reconnect = useCallback(() => {
-    setReconnecting(true)
-    reconnectSession().catch((err: unknown) => {
-      console.warn('ReceiveIncomingScreen: reconnect failed', err)
-      setReconnecting(false)
-    })
-  }, [])
-
-  const getPro = useCallback(() => router.push('/account'), [router])
 
   const handleExit = useCallback(() => {
     void clearSession()
@@ -110,12 +76,12 @@ export default function ReceiveIncomingScreen() {
 
   const handlePrimaryAction = async () => {
     try {
-      if (allowance.primaryAction === 'resume-all') {
+      if (downloads.primaryAction === 'resume-all') {
         lightTap()
         await actions.resumeAll()
-      } else if (allowance.primaryAction === 'download-all') {
+      } else if (downloads.primaryAction === 'download-all') {
         lightTap()
-        await actions.downloadInto(uriToPath(Paths.document.uri), allowance.freePendingOffers)
+        await actions.downloadInto(uriToPath(Paths.document.uri), downloads.pendingOffers)
       }
     } catch (err) {
       console.warn('ReceiveIncomingScreen: download failed', err)
@@ -135,7 +101,7 @@ export default function ReceiveIncomingScreen() {
     <Pressable
       accessibilityRole='button'
       accessibilityLabel={t('common:status.connectedViaRelay')}
-      onPress={() => router.push(isPro ? '/connection' : '/account')}
+      onPress={() => router.push('/connection')}
       style={({ pressed }) => [
         styles.badge,
         { backgroundColor: theme.colors.colorSuccessSubtle, opacity: pressed ? 0.7 : 1 }
@@ -157,17 +123,13 @@ export default function ReceiveIncomingScreen() {
   )
 
   const renderPrimary = () => {
-    const action = allowance.primaryAction
+    const action = downloads.primaryAction
     if (!action) return null
 
-    const relayAction = relayPrimaryAction(t, action, allowance)
-    const label =
-      relayAction?.label ??
-      getPrimaryDownloadLabel(t, action, { percent: totals.percent, totalBytes })
+    const label = getPrimaryDownloadLabel(t, action, { percent: totals.percent, totalBytes })
 
     return (
       <Button
-        disabled={relayAction?.disabled}
         icon={action === 'resume-all' ? <PlayIcon size={18} /> : <DownloadIcon size={18} />}
         loading={action === 'downloading'}
         onClick={handlePrimaryAction}
@@ -181,10 +143,6 @@ export default function ReceiveIncomingScreen() {
   }
 
   const renderBody = () => {
-    if (reconnecting) {
-      return <ReceiveConnectingView />
-    }
-
     if (isReconnectingStep) {
       return (
         <ReceiveReconnectingView
@@ -245,18 +203,7 @@ export default function ReceiveIncomingScreen() {
           </View>
         }
       >
-        <ReceiveIncomingView
-          rows={allowance.rows}
-          lockedKeys={allowance.lockedKeys}
-          rowsFooter={
-            allowance.limited ? (
-              <RelayLimitNote
-                onGetPro={getPro}
-                onTryAgain={allowance.canReconnect ? reconnect : undefined}
-              />
-            ) : undefined
-          }
-        />
+        <ReceiveIncomingView />
       </Layout>
     )
   }

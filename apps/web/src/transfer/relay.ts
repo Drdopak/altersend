@@ -103,21 +103,6 @@ export async function openRelay(
   }
 }
 
-export async function fetchRelayLimit(wsUrl: string, cid?: string): Promise<number | null> {
-  try {
-    const base = wsUrl.replace(/^ws/, 'http')
-    const url = new URL('/limits.json', base)
-    if (cid) url.searchParams.set('cid', cid)
-    const res = await fetch(url, { signal: AbortSignal.timeout(3000) })
-    if (!res.ok) return null
-    const data = (await res.json()) as { maxTransferBytes?: unknown }
-    const bytes = Number(data.maxTransferBytes)
-    return Number.isFinite(bytes) && bytes > 0 ? bytes : null
-  } catch {
-    return null
-  }
-}
-
 export function relayReady(dht: RelayDHT): Promise<void> {
   return withTimeout(dht.ready(), RELAY_TIMEOUT_MS, 'relayUnreachable')
 }

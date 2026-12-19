@@ -22,11 +22,6 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         descriptionKey: 'common:whatsNew.releases.v2_1_0.support.description'
       },
       {
-        key: 'relayLimit',
-        titleKey: 'common:whatsNew.releases.v2_1_0.relayLimit.title',
-        descriptionKey: 'common:whatsNew.releases.v2_1_0.relayLimit.description'
-      },
-      {
         key: 'autoAccept',
         titleKey: 'common:whatsNew.releases.v2_1_0.autoAccept.title',
         descriptionKey: 'common:whatsNew.releases.v2_1_0.autoAccept.description'
@@ -41,11 +36,6 @@ export const RELEASE_NOTES: ReleaseNote[] = [
   {
     version: '2.0.0',
     highlights: [
-      {
-        key: 'pro',
-        titleKey: 'common:whatsNew.releases.v2_0_0.pro.title',
-        descriptionKey: 'common:whatsNew.releases.v2_0_0.pro.description'
-      },
       {
         key: 'relay',
         titleKey: 'common:whatsNew.releases.v2_0_0.relay.title',

@@ -1,11 +1,5 @@
 import { Footer, PageHeader } from './components'
-import {
-  ConnectingScreen,
-  DisconnectedScreen,
-  DownloadScreen,
-  EnterCodeScreen,
-  TooLargeScreen
-} from './screens'
+import { ConnectingScreen, DisconnectedScreen, DownloadScreen, EnterCodeScreen } from './screens'
 import { useReceiveViewModel } from './useReceiveViewModel'
 
 export default function App() {
@@ -16,10 +10,6 @@ export default function App() {
 
     if (vm.phase === 'disconnected') {
       return <DisconnectedScreen files={vm.files} onReconnect={vm.start} onReset={vm.reset} />
-    }
-
-    if (vm.tooLarge) {
-      return <TooLargeScreen code={vm.code} onReset={vm.reset} />
     }
 
     if (!vm.isAwaitingCode) {

@@ -89,16 +89,7 @@ export const cliArgs = (app.isPackaged ? process.argv.slice(1) : process.argv.sl
 cmd.parse(cliArgs)
 
 const pearStore = cmd.flags.storage
-const windowsStore = (process as NodeJS.Process & { windowsStore?: boolean }).windowsStore === true
-
-const isWindowsPortable =
-  isWindows &&
-  app.isPackaged &&
-  !windowsStore &&
-  !fs.existsSync(path.resolve(path.dirname(process.execPath), '..', 'Update.exe'))
-
-const isFlatpak = !!process.env.FLATPAK_ID
-const updates = windowsStore || isWindowsPortable || isFlatpak ? false : cmd.flags.updates
+const updates = false
 
 function isTransferMethod(method: unknown): method is TransferMethod {
   return typeof method === 'string' && method in API.methods

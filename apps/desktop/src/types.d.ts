@@ -85,12 +85,6 @@ declare global {
     setSystemTrayEnabled: (enabled: boolean) => Promise<boolean>
     setSystemTrayLabels: (labels: SystemTrayLabels) => Promise<void>
     chooseDownloadFolder: () => Promise<string | null>
-    getAccountCode: () => Promise<string | null>
-    setAccountCode: (code: string) => Promise<void>
-    clearAccountCode: () => Promise<void>
-    getAccountToken: () => Promise<string | null>
-    setAccountToken: (token: string | null) => Promise<void>
-    saveAccountCode: (contents: string, defaultName: string) => Promise<string | null>
     appRestart: () => Promise<unknown>
     onDeepLink: (cb: (url: string) => void) => () => void
     onExternalFiles: (cb: (files: PickedFile[]) => void) => () => void
