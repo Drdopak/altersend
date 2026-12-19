@@ -23,6 +23,20 @@ async function embedShareExtension(context) {
   const identity = signingIdentity(appPath)
 
   fs.mkdirSync(pluginsDir, { recursive: true })
+  if (identity === '-') {
+    execFileSync(
+      'codesign',
+      [
+        '--force',
+        '--deep',
+        '--timestamp=none',
+        '--entitlements', path.join(__dirname, '..', 'build', 'entitlements.mac.plist'),
+        '--sign', '-',
+        appPath
+      ],
+      { stdio: 'inherit' }
+    )
+  }
   buildShareExtension({
     outDir: pluginsDir,
     arch,
@@ -34,7 +48,7 @@ async function embedShareExtension(context) {
     'codesign',
     [
       '--force',
-      ...(identity === '-' ? [] : ['--options', 'runtime', '--timestamp']),
+      ...(identity === '-' ? ['--timestamp=none'] : ['--options', 'runtime', '--timestamp']),
       '--entitlements', path.join(__dirname, '..', 'build', 'entitlements.mac.plist'),
       '--sign', identity,
       appPath
